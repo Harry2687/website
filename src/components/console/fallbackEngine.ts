@@ -21,6 +21,7 @@ const latestRole = () =>
 // Builders for shipped presets. Each mirrors its preset SQL output exactly.
 const buildAbout: RowBuilder = () => {
   const profile = aboutData[0];
+  if (!profile) return [];
   return [
     {
       name: profile.name,
@@ -42,18 +43,40 @@ const buildExperience: RowBuilder = () =>
     domain: c.domain,
   }));
 
-const buildEducationResearch: RowBuilder = () =>
+interface EducationResearchRow {
+  institution: string;
+  qualification: string;
+  start_date: string;
+  end_date: string;
+  thesis_title: string | null;
+  link: string | null;
+}
+
+const buildEducationResearch: RowBuilder = (): EducationResearchRow[] =>
   educationData
-    .map((e) => {
-      const r = researchData.find((res) => res.institution === e.institution);
-      return {
+    .flatMap((e): EducationResearchRow[] => {
+      // Mirrors a SQL LEFT JOIN: one row per matching research entry, or a single null row.
+      const matches = researchData.filter((res) => res.institution === e.institution);
+      if (matches.length === 0) {
+        return [
+          {
+            institution: e.institution,
+            qualification: e.qualification,
+            start_date: e.start_date,
+            end_date: e.end_date,
+            thesis_title: null,
+            link: null,
+          },
+        ];
+      }
+      return matches.map((r) => ({
         institution: e.institution,
         qualification: e.qualification,
         start_date: e.start_date,
         end_date: e.end_date,
-        thesis_title: r ? r.title : null,
-        link: r ? r.link : null,
-      };
+        thesis_title: r.title,
+        link: r.link,
+      }));
     })
     .sort((a, b) => b.start_date.localeCompare(a.start_date));
 
@@ -125,9 +148,10 @@ const buildRoleTenure: RowBuilder = () =>
   });
 
 const buildAboutHeuristic: RowBuilder = (sqlQuery = '') => {
-  const q = sqlQuery.toLowerCase();
-  const parts = q.split(/\bfrom\b/i);
-  const selectClause = parts[0]?.replace(/^select\s+/i, '').replace(/\([^)]*\)/g, '') || '';
+  const q = normalizeSql(sqlQuery);
+  // Use the last FROM so subqueries (e.g. "from experience") don't truncate the select clause.
+  const fromIndex = q.lastIndexOf(' from ');
+  const selectClause = (fromIndex >= 0 ? q.slice(0, fromIndex) : q).replace(/^select\s+/i, '');
   const wantsDob = q.includes('*') || /\bdate_of_birth\b/i.test(selectClause);
   const wantsPhoto = q.includes('*') || /\bphoto\b/i.test(selectClause);
   const wantsGithub = q.includes('*') || /\bgithub\b/i.test(selectClause);
@@ -168,7 +192,7 @@ const FALLBACK_BUILDERS: Record<QueryPresetId, RowBuilder> = {
 };
 
 function normalizeSql(sql: string): string {
-  return sql.toLowerCase().replace(/\s+/g, ' ').trim();
+  return sql.toLowerCase().replace(/\s+/g, ' ').trim().replace(/;$/, '');
 }
 
 const PRESET_IDS_BY_SQL = new Map<string, QueryPresetId>(
