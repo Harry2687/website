@@ -53,6 +53,7 @@ export const SCHEMA_TABLES: TableSchema[] = [
 
 export const PRESETS: QueryPreset[] = [
   {
+    id: 'about',
     label: 'About Me',
     sql: `SELECT 
   name, 
@@ -64,10 +65,12 @@ export const PRESETS: QueryPreset[] = [
 FROM about;`,
   },
   {
+    id: 'experience',
     label: 'Experience',
     sql: 'SELECT role, company, location, start_date, end_date, domain FROM experience;',
   },
   {
+    id: 'education_research',
     label: 'Education & Research',
     sql: `SELECT 
   e.institution,
@@ -82,6 +85,7 @@ LEFT JOIN research r
 ORDER BY e.start_date DESC;`,
   },
   {
+    id: 'unified_timeline',
     label: 'Unified Timeline',
     sql: `WITH timeline AS (
   SELECT company AS organization, role AS title, location, start_date, end_date, 'Industry' AS track FROM experience

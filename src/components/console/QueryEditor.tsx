@@ -36,7 +36,7 @@ export default function QueryEditor({
           const isActive = query.trim() === preset.sql.trim();
           return (
             <button
-              key={preset.label}
+              key={preset.id}
               type="button"
               aria-pressed={isActive}
               onClick={() => onSelectPreset(preset)}
